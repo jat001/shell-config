@@ -125,9 +125,9 @@ CacheServer = https://mirrors.cernet.edu.cn/archlinuxcn/\$arch\\
         if [ -e "$file" ] || [ -L "$file" ]; then
             [ -f "$file" ] && [ ! -L "$file" ] &&
                 [ "$(head -n 1 "$file")" = '# Managed by shell-ansible CERNET' ] || {
-                echo "Unrecognized CERNET override: $file" >&2
-                return 1
-            }
+                    echo "Unrecognized CERNET override: $file" >&2
+                    return 1
+                }
         fi
         if [ "$use_cernet" = 1 ]; then
             temporary=$(mktemp)
