@@ -94,6 +94,18 @@
         test -f /usr/share/zsh-antidote/antidote.zsh || test -f /usr/local/share/antidote/antidote.zsh
       changed_when: false
 
+    - name: Verify root Nushell core plugins
+      ansible.builtin.command:
+        argv:
+          - python3
+          - /usr/local/libexec/shell-nu-plugins
+          - --plugin-dir
+          - "{{ shell_nushell_plugin_dir }}"
+          - --verify
+      environment:
+        HOME: "{{ home }}"
+      changed_when: false
+
     # bash -ic and the nushell --config pair actually execute the shared files. A parse-only check would miss a runtime error.
     - name: Load shared environment in each shell
       ansible.builtin.command:
@@ -330,6 +342,21 @@
       loop_control:
         label: "{{ item.item.name }}"
 
+    - name: Verify WSL user Nushell core plugins
+      ansible.builtin.command:
+        argv:
+          - python3
+          - /usr/local/libexec/shell-nu-plugins
+          - --plugin-dir
+          - "{{ shell_nushell_plugin_dir }}"
+          - --verify
+      environment:
+        HOME: /home/shell
+      become: true
+      become_user: shell
+      become_method: ansible.builtin.su
+      changed_when: false
+
     - name: Exercise interactive shells as the WSL user
       ansible.builtin.command:
         argv:
@@ -477,6 +504,13 @@
           $output
       register: windows_software
       changed_when: false
+
+    - name: Verify Scoop Nushell core plugins
+      ansible.windows.win_powershell:
+        script: "{{ lookup('ansible.builtin.file', '../ansible/roles/windows/files/nu-plugins.ps1') }}"
+        parameters:
+          NuPath: "{{ scoop }}\\apps\\nu\\current\\nu.exe"
+          Verify: true
 
     - name: Check Clink autorun and interactive injection
       ansible.windows.win_powershell:

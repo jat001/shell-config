@@ -141,6 +141,10 @@ class InvariantTests(unittest.TestCase):
         filter_plugin = (root / "ansible/filter_plugins/shell.py").read_text(encoding="utf-8")
         self.assertIn("/usr/share/rootfiles", filter_plugin)
 
+    def test_wsl_psgallery_modules_do_not_use_other_default_repositories(self):
+        tasks = (root / "ansible/roles/linux/tasks/powershell.yml").read_text(encoding="utf-8")
+        self.assertEqual(tasks.count("-Repository PSGallery"), 3)
+
     def test_nushell_handles_explicit_configs_and_pre_job_versions(self):
         common = (root / "common.nu").read_text(encoding="utf-8")
         self.assertIn("$env.config = ($env.config? | default {})", common)

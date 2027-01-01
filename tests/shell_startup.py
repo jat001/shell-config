@@ -126,6 +126,7 @@ def shell_environment(home):
     return environment
 
 
+# PowerShell 7.7/PSReadLine can still be initializing after 2 seconds under container load.
 def run(shell, home, expected, delay, timeout):
     argv, command = SHELLS[shell]
     if shutil.which(argv[0]) is None:
@@ -159,7 +160,7 @@ def main():
     parser.add_argument("shell", choices=SHELLS)
     parser.add_argument("--home", required=True)
     parser.add_argument("--expect", required=True)
-    parser.add_argument("--delay", type=float, default=2)
+    parser.add_argument("--delay", type=float, default=10)
     parser.add_argument("--timeout", type=float, default=15)
     args = parser.parse_args()
     try:

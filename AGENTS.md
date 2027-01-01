@@ -87,6 +87,7 @@ openSUSE Tumbleweed 的 locale 在 `glibc-locale` 里预先编译，没有 `/etc
 - `tests/test_release_update.py`（用了 Unix 的 `fcntl`，不能在 Windows 的 CPython 里导入）
 - `tests/test_shell_paths.py`
 - `tests/test_nushell_defaults.py`
+- `tests/test_nu_plugins.py`
 - `tests/test_locale_gen.py`
 - `tests/test_invariants.py`
 - `tests/test_shell_startup.py`
@@ -101,6 +102,7 @@ openSUSE Tumbleweed 的 locale 在 `glibc-locale` 里预先编译，没有 `/etc
 - `tests/wsl_cache.ps1 -CacheDirectory <临时目录>`：下载并复用 WSL 缓存，不安装 WSL。
 - `tests/common_plan.ps1`：用本机 `jq` 看空参数、没挂上的开发盘和平台判断。
 - `tests/download_metrics.ps1`：用临时 `file://` 文件检查缓存命中和下载记录，脚本只返回路径，不访问网络。
+- `tests/nu_plugins.ps1`：只用临时插件注册表检查 Scoop Nu 核心插件注册、幂等和只读验证，不修改现网注册表。
 - `tests/wsl_start_menu.ps1`：只用临时目录检查 WSLg 友好显示名、图标、旧版元数据升级、WhatIf、重复执行和冲突保护。PowerShell 5.1 和 7 都能跑。
 - `tests/install_selection.ps1`：用命令和注册表替身检查四个发行版的 15 种非空子集、最少选择一个、默认发行版、缓存、WhatIf 和失败处理，不运行 WSL 或安装软件。PowerShell 5.1 和 7 都能跑。
 
@@ -184,6 +186,10 @@ Windows PowerShell 在 `ErrorActionPreference = Stop` 时，输出被重定向�
 `ansible.cfg` 的 ssh 连接关掉了 `usetty`。`su` 提权本来不提问，而 systemd 262 的 `pam_systemd` 会给带伪终端的会话写 OSC 3008 标记；Ansible 一旦加 `-tt`，`end=` 就落在模块 JSON 后面，每个任务都报一次“junk after the JSON data”。没有 tty 时它什么都不写。
 
 Nushell 的 scaffold 用目标上的 `nu -c 'config reset -w'` 现生成。配置目录要先建好。
+Nushell 只管理 5 个核心插件：`formats`、`gstat`、`inc`、`polars`、`query`，不安装或注册 `example`、`custom_values`、`stress_internals`。
+Arch Linux 和 Debian Testing 的 Nushell 主包自带核心插件；openSUSE Tumbleweed 另装 `nushell-plugin_<name>`；Fedora Linux 自带 0.99 包不带插件，使用官方文档的 Gemfury RPM 源（校验仓库签名和 key SHA256，`priority=1`、`includepkgs=nushell`，并断言安装来源），其 RPM 同样把插件放在 `/usr/libexec/nushell`。Scoop `main/nu` 自带核心插件。
+`init`、`full`、`update` 都在 root、配置的 WSL 用户和当前 Scoop 账户的插件注册表补齐核心项，已匹配的不重写；版本或路径变化时重跑 `plugin add`。只补齐/修正核心项，不清理其他已有注册。注册器用独立空配置回读注册表，避免 `--no-config-file` 导致 `0.99` 静默不写插件；配置目录尚不存在时按空注册表处理，验证模式不提前创建目录。
+新版 PowerShell 默认还带 `MicrosoftArtifactRegistry`，找不到包时 `Save-PSResource` 不会回退到 `PSGallery`，所以 WSL 的 `PSCompletions` 安装和更新查找都显式指定 `-Repository PSGallery`。
 
 `FedoraLinux-45` 从 Microsoft 的 `DistributionInfo.json` 读取对应架构的镜像 URL 和 SHA256，校验后用 `--from-file` 注册。
 Fedora Linux 没有 `/etc/locale.gen` 和 `locale-gen`，locale 由 `glibc-langpack-<语言>` 提供。区域任务按语言安装语言包，再从 `locale -a` 确认，不写 locale 定义文件。

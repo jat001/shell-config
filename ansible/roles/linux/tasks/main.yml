@@ -48,6 +48,48 @@
       tags: [packages]
   tags: [packages]
 
+- name: Resolve Nushell executable
+  ansible.builtin.command:
+    argv: [sh, -c, 'command -v nu']
+  register: shell_nu_executable
+  changed_when: false
+  check_mode: false
+  tags: [packages]
+
+- name: Inspect Nushell core plugin files
+  ansible.builtin.stat:
+    path: "{{ shell_nushell_plugin_dir }}/nu_plugin_{{ item }}"
+  loop: "{{ shell_nushell_plugins }}"
+  register: shell_nushell_plugin_files
+  tags: [packages]
+  when: not ansible_check_mode
+
+- name: Check Nushell core plugin files
+  ansible.builtin.assert:
+    that:
+      - shell_nu_executable.rc == 0
+      - item.stat.exists
+      - item.stat.isreg
+    fail_msg: "Missing Nushell plugin: {{ item.item }}"
+    quiet: true
+  loop: "{{ shell_nushell_plugin_files.results | default([]) }}"
+  tags: [packages]
+  when: not ansible_check_mode
+
+- name: Create Nushell plugin helper directory
+  ansible.builtin.file:
+    path: /usr/local/libexec
+    state: directory
+    mode: "0755"
+  tags: [packages]
+
+- name: Install Nushell plugin registration helper
+  ansible.builtin.copy:
+    src: nu-plugins.py
+    dest: /usr/local/libexec/shell-nu-plugins
+    mode: "0755"
+  tags: [packages]
+
 - name: Configure regional settings
   ansible.builtin.import_tasks: regional.yml
   become: "{{ shell_become }}"

@@ -38,13 +38,13 @@
             if (-not $installed) {
                 if ($mode -ne 'check') {
                     $null = New-Item -ItemType Directory -Force -Path $path
-                    Save-PSResource -Name $name -Path $path -TrustRepository -Quiet -IncludeXml
+                    Save-PSResource -Name $name -Repository PSGallery -Path $path -TrustRepository -Quiet -IncludeXml
                 }
                 "installed $name"
             } elseif ($mode -eq 'update') {
-                $latest = Find-PSResource -Name $name
+                $latest = Find-PSResource -Name $name -Repository PSGallery
                 if ($latest.Version -gt $installed.Version) {
-                    Save-PSResource -Name $name -Version $latest.Version.ToString() -Path $path -TrustRepository -Quiet -IncludeXml
+                    Save-PSResource -Name $name -Version $latest.Version.ToString() -Repository PSGallery -Path $path -TrustRepository -Quiet -IncludeXml
                     "updated $name $($installed.Version) $($latest.Version)"
                 }
             }

@@ -8,6 +8,8 @@ shell_source: "{{ playbook_dir | dirname }}"
 shell_configuration: "{{ lookup('ansible.builtin.file', shell_source ~ '/common.json') | from_json }}"
 shell_plugin_content: "{{ lookup('ansible.builtin.file', shell_source ~ '/zsh_plugins.txt') }}"
 shell_clink_content: "{{ lookup('ansible.builtin.file', shell_source ~ '/common.clink_settings') }}"
+shell_nushell_plugins: [formats, gstat, inc, polars, query]
+shell_nushell_plugin_dir: "{{ '/usr/libexec/nushell' if ansible_facts.os_family in ['Debian', 'RedHat'] else '/usr/bin' }}"
 shell_repository_url: https://github.com/jat001/shell-config.git
 
 shell_fish_directories:

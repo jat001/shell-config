@@ -103,6 +103,10 @@ zsh 插件只改 `zsh_plugins.txt`。
 MSYS2 里的 `docker` 指向 Windows Docker Desktop CLI。不在默认位置时改这个 alias。
 WSL 上的 Oh My Posh 和 wsl2-ssh-agent 每天更新一次。日志：`journalctl -u shell-releases-update.service`。
 
+Nushell 只部署 `formats`、`gstat`、`inc`、`polars`、`query` 五个核心插件，不注册示例或开发插件。
+各 WSL 的 `root` 和配置的普通用户、以及 Windows 的当前 Scoop 用户都会注册；已有其他插件不受影响，版本升级后会自动重新注册。
+Fedora Linux 自带的旧版 `nushell` 包不含插件，部署会改用 Nushell 官方文档的 Gemfury RPM 源安装带插件的版本。
+
 Bash、zsh、fish、PowerShell、Nushell，CMD 用 Clink。
 MSYS2 不放 PowerShell 和 Nushell 的入口。
 

@@ -10,6 +10,15 @@
       Apps: "{{ shell_scoop_apps }}"
   register: shell_scoop
 
+- name: Register core Scoop Nushell plugins
+  ansible.windows.win_powershell:
+    script: "{{ lookup('ansible.builtin.file', 'nu-plugins.ps1') }}"
+    parameters:
+      NuPath: "{{ shell_scoop_root }}\\apps\\nu\\current\\nu.exe"
+  register: shell_scoop_nu_plugins
+  when: not ansible_check_mode
+  tags: [packages]
+
 # Store apps follow Scoop. The terminal profile merge later needs both nu.exe and the terminal package to exist.
 - name: Install or update Microsoft Store applications
   ansible.windows.win_powershell:

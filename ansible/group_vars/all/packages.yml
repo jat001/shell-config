@@ -125,6 +125,14 @@ shell_debian_apt_sources:
     packages: [powershell]
 
 # DNF5 is the default package manager. The release PowerShell archive links against ICU and OpenSSL 3.
+# Fedora Linux's own nushell package omits the plugins; the upstream-documented Gemfury RPM includes them.
+shell_nushell_yum_source:
+  name: gemfury-nushell
+  uri: https://yum.fury.io/nushell/
+  key: https://yum.fury.io/nushell/gpg.key
+  key_sha256: f4e531487a24270a83b8a84cb314b4f6ce373e6adf690c4d6d694798936bd32f
+  key_path: /etc/pki/rpm-gpg/shell-nushell.gpg
+
 shell_redhat_packages:
   - bash-completion
   - fish
@@ -158,6 +166,11 @@ shell_zypper_packages:
   - icu
   - jq
   - nushell
+  - nushell-plugin_formats
+  - nushell-plugin_gstat
+  - nushell-plugin_inc
+  - nushell-plugin_polars
+  - nushell-plugin_query
   - openssh
   - sudo
   - tar

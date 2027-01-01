@@ -111,8 +111,10 @@ try {
     $pwshCommand = '$ErrorActionPreference=''Stop''; if (-not (Get-Module PSCompletions)) { throw ''PSCompletions is missing.'' }; exit 0'
     $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($pwshCommand))
     Test-Process (Join-Path $pwsh.InstallLocation 'pwsh.exe') @('-NoLogo', '-NonInteractive', '-EncodedCommand', $encoded) 'pwsh'
+    $nuCheck = 'if ((41 | inc) != 42) { error make { msg: "inc failed" } }; ' +
+    'if ((plugin list | where name in [formats gstat inc polars query] | get name | sort | str join ",") != "formats,gstat,inc,polars,query") { error make { msg: "core plugins missing" } }'
     Test-Process (Join-Path $env:USERPROFILE 'scoop/apps/nu/current/nu.exe') @('--env-config', (Join-Path $env:APPDATA 'nushell/env.nu'),
-        '--config', (Join-Path $env:APPDATA 'nushell/config.nu'), '-c', 'exit') 'nu'
+        '--config', (Join-Path $env:APPDATA 'nushell/config.nu'), '-c', $nuCheck) 'nu'
     & (Join-Path $repository 'tests/clink.ps1') -Root (Join-Path $env:USERPROFILE 'scoop') `
         -Installer (Join-Path $repository 'ansible/roles/windows/files/clink.ps1')
     $result.Checks += 'Clink interactive injection'
@@ -152,6 +154,9 @@ EXPECTED_LC_ALL=$lc_all zsh -ic 'alias code && test "$LC_ALL" = "$EXPECTED_LC_AL
 EXPECTED_LC_ALL=$lc_all fish -ic 'functions code && test "$LC_ALL" = "$EXPECTED_LC_ALL" && test "$OMP_CACHE_DIR" = "$HOME/.cache" && test "$PNPM_HOME" = "/mnt/wsl/dev$HOME/.local/share/pnpm"'
 EXPECTED_LC_ALL=$lc_all pwsh -NoLogo -NonInteractive -Command '$ErrorActionPreference="Stop"; if ($env:LC_ALL -ne $env:EXPECTED_LC_ALL) { throw "LC_ALL mismatch" }; Import-Module PSCompletions; exit 0'
 EXPECTED_LC_ALL=$lc_all nu --env-config "$HOME/.config/nushell/env.nu" --config "$HOME/.config/nushell/config.nu" -c 'if $env.LC_ALL != $env.EXPECTED_LC_ALL { error make { msg: "LC_ALL mismatch" } }; exit 0'
+plugin_dir=/usr/bin
+[ ! -x /usr/libexec/nushell/nu_plugin_inc ] || plugin_dir=/usr/libexec/nushell
+python3 /usr/local/libexec/shell-nu-plugins --nu "$(command -v nu)" --plugin-dir "$plugin_dir" --verify >/dev/null
 '@
     [IO.File]::WriteAllText('C:\shell-test\verify-shells.sh', $probe.Replace("`r", '') + "`n", [Text.UTF8Encoding]::new($false))
     $systemProbe = @'

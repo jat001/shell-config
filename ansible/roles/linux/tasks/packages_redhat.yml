@@ -1,6 +1,34 @@
+- name: Install Fedora Linux Nushell repository signing key
+  ansible.builtin.get_url:
+    url: "{{ shell_nushell_yum_source.key }}"
+    dest: "{{ shell_nushell_yum_source.key_path }}"
+    checksum: "sha256:{{ shell_nushell_yum_source.key_sha256 }}"
+    mode: "0644"
+  register: shell_nushell_repo_key
+  until: shell_nushell_repo_key is succeeded
+  retries: 3
+  delay: 10
+
+# RPM signatures are absent upstream; repository metadata signatures are required and bound to nushell only.
+- name: Configure Fedora Linux Nushell repository
+  ansible.builtin.copy:
+    dest: /etc/yum.repos.d/shell-nushell.repo
+    mode: "0644"
+    content: |
+      [{{ shell_nushell_yum_source.name }}]
+      name=Gemfury Nushell Repo
+      baseurl={{ shell_nushell_yum_source.uri }}
+      enabled=1
+      gpgcheck=0
+      repo_gpgcheck=1
+      gpgkey=file://{{ shell_nushell_yum_source.key_path }}
+      priority=1
+      includepkgs=nushell
+  register: shell_nushell_repo_file
+
 - name: Refresh Fedora Linux package metadata
   ansible.builtin.command:
-    argv: [dnf, --quiet, makecache]
+    argv: [dnf, --assumeyes, --quiet, makecache]
   register: shell_dnf_refresh
   changed_when: false
   check_mode: false
@@ -45,14 +73,38 @@
 
 - name: Install or update Fedora Linux packages
   ansible.builtin.dnf5:
-    name: "{{ shell_package_available }}"
+    name: "{{ shell_package_available | difference(['nushell']) }}"
     state: "{{ 'latest' if shell_mode == 'update' else 'present' }}"
     install_weak_deps: false
   register: shell_network_result
   until: shell_network_result is succeeded
   retries: 3
   delay: 10
-  when: shell_package_available | length > 0
+  when: shell_package_available | difference(['nushell']) | length > 0
+
+- name: Install Nushell with core plugins from the upstream repository
+  ansible.builtin.dnf5:
+    name: nushell
+    state: latest
+    install_weak_deps: false
+  register: shell_nushell_package
+  until: shell_nushell_package is succeeded
+  retries: 3
+  delay: 10
+
+- name: Inspect installed Nushell repository source
+  ansible.builtin.command:
+    argv: [dnf, repoquery, --installed, nushell, '--qf=%{from_repo}']
+  register: shell_nushell_from_repo
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Require Nushell from the upstream repository
+  ansible.builtin.assert:
+    that: shell_nushell_from_repo.stdout | trim == shell_nushell_yum_source.name
+    fail_msg: "Expected nushell from {{ shell_nushell_yum_source.name }}, got {{ shell_nushell_from_repo.stdout | trim }}"
+    quiet: true
+  when: not ansible_check_mode
 
 - name: Manage remaining release packages and their update timer
   ansible.builtin.import_tasks: release_updates.yml

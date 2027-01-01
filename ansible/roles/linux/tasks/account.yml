@@ -19,6 +19,22 @@
   when: shell_mode != 'init'
   tags: [config]
 
+- name: Register core Nushell plugins
+  ansible.builtin.command:
+    argv:
+      - python3
+      - /usr/local/libexec/shell-nu-plugins
+      - --nu
+      - "{{ shell_nu_executable.stdout | default('nu') }}"
+      - --plugin-dir
+      - "{{ shell_nushell_plugin_dir }}"
+  environment:
+    HOME: "{{ shell_user_home }}"
+  register: shell_nu_plugin_registration
+  changed_when: shell_nu_plugin_registration.rc == 0 and (shell_nu_plugin_registration.stdout | from_json).changed
+  when: not ansible_check_mode
+  tags: [packages]
+
 - name: Deploy systemd user units
   ansible.builtin.import_tasks: systemd.yml
   tags: [config, dev_drive]
